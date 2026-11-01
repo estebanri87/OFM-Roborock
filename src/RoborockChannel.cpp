@@ -183,6 +183,12 @@ void RoborockChannel::startNextCall()
     }
 
     const uint32_t now = millis();
+    if (_followUpsLeft && (int32_t)(now - _followUpAtMs) >= 0)
+    {
+        _followUpsLeft--;
+        _followUpAtMs = now + (_followUpsLeft == 1 ? 5000 : 3000); // +2 s, +5 s, +10 s after the command
+        _statusDue = true;
+    }
     if (_pollSeconds && (_statusDue || now - _lastStatusMs >= _pollSeconds * 1000UL))
     {
         _statusDue = false;
@@ -238,7 +244,8 @@ void RoborockChannel::handleFinished()
             applyConsumables(_client.response());
             break;
         case PENDING_COMMAND:
-            _statusDue = true; // show the effect right away
+            _followUpsLeft = FOLLOW_UPS; // the robot reacts with a delay, see startNextCall()
+            _followUpAtMs = millis() + 2000;
             if (strcmp(_client.method(), "reset_consumable") == 0) _consumableDue = true;
             break;
         default:

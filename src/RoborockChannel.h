@@ -59,6 +59,10 @@ class RoborockChannel : public OpenKNX::Channel
     uint32_t _lastCyclicMs = 0;
     bool _statusDue = true;
     bool _consumableDue = true;
+    // After a command the robot needs a few seconds to change state: poll again at +2 s, +5 s, +10 s.
+    static constexpr uint8_t FOLLOW_UPS = 3;
+    uint8_t _followUpsLeft = 0;
+    uint32_t _followUpAtMs = 0;
 
     Command _queue[QUEUE_SIZE];
     uint8_t _queueHead = 0;
