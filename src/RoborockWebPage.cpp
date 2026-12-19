@@ -3,6 +3,7 @@
 
 #include "RoborockWebPage.h"
 #include "NetworkModule.h"
+#include "OpenKNX/Charset.hpp"
 #include "OpenKNX/Network/Webserver/WebRequest.h"
 #include "OpenKNX/Network/Webserver/WebResponse.h"
 #include "OpenKNX/Network/Webserver/Webserver.h"
@@ -43,6 +44,15 @@ namespace
             if ((uint8_t)c < 0x20) continue; // Steuerzeichen haben in der Anzeige nichts verloren
             r += c;
         }
+        return r;
+    }
+
+    // Beschreibung des Kanals aus der ETS (ISO-8859-15) -> UTF-8
+    std::string channelName(uint8_t channelIndex)
+    {
+        const char *s = (const char *)knx.paramData(ROB_ParamBlockOffset + channelIndex * ROB_ParamBlockSize + ROB_CHName);
+        std::string r;
+        OpenKNX::Charset::encodeUtf8(r, s, strnlen(s, ROB_CHNameLength));
         return r;
     }
 
@@ -160,7 +170,7 @@ void RoborockWebPage::handleStatus(WebRequest &req, WebResponse &res)
 {
     (void)req;
     std::string html = "<div class='container'><h1>Roborock</h1>";
-    html += "<table><thead><tr><th>Kanal</th><th>IP</th><th>Status</th><th>Geräte-ID</th><th>Zustand</th><th>Akku</th>"
+    html += "<table><thead><tr><th>Kanal</th><th>Name</th><th>IP</th><th>Status</th><th>Geräte-ID</th><th>Zustand</th><th>Akku</th>"
             "<th>Saugstufe</th><th>Fehler</th><th>Hauptbürste</th><th>Seitenbürste</th><th>Filter</th><th>Sensoren</th>"
             "<th>Letztes Ergebnis</th><th>Test</th></tr></thead><tbody>";
     uint8_t shown = 0;
@@ -173,7 +183,7 @@ void RoborockWebPage::handleStatus(WebRequest &req, WebResponse &res)
         channel->status(s);
         RowText t = rowText(*channel);
         const std::string n = std::to_string(i + 1);
-        html += "<tr id='c" + n + "'><td>" + n + "</td><td>" + (s.ip[0] ? htmlEscape(s.ip) : "-") + "</td>";
+        html += "<tr id='c" + n + "'><td>" + n + "</td><td>" + htmlEscape(channelName(i)) + "</td><td>" + (s.ip[0] ? htmlEscape(s.ip) : "-") + "</td>";
         for (uint8_t k = 0; k < CELLS; k++)
         {
             html += "<td data-f='" + std::string(CELL_KEY[k]) + "'";
@@ -185,7 +195,7 @@ void RoborockWebPage::handleStatus(WebRequest &req, WebResponse &res)
         html += "<td>" + cmd + "1'>Start</a> · " + cmd + "2'>Pause</a> · " + cmd + "3'>Zur Station</a> · " + cmd + "4'>Suchen</a></td></tr>";
     }
     if (shown == 0)
-        html += "<tr><td colspan='14'>Kein Kanal aktiviert.</td></tr>";
+        html += "<tr><td colspan='15'>Kein Kanal aktiviert.</td></tr>";
     html += "</tbody></table>";
     html += "<p class='gray'>Hauptbürste, Seitenbürste, Filter und Sensoren zeigen die Restlaufzeit. „Suchen“ lässt den Roboter eine Ansage abspielen.</p>";
 
