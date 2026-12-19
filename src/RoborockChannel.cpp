@@ -127,6 +127,7 @@ void RoborockChannel::setup()
     char ip[16];
     char token[33];
     paramText(ParamROB_CHIp, 16, ip, sizeof(ip));
+    memcpy(_ip, ip, sizeof(_ip));
     paramText(ParamROB_CHToken, 33, token, sizeof(token));
     _pollSeconds = ParamROB_CHPollInterval;
     _consumableMinutes = ParamROB_CHConsumablePoll;
@@ -403,6 +404,44 @@ bool RoborockChannel::consoleCall(const char *method, const char *params)
     strncpy(_console.method, method, sizeof(_console.method) - 1);
     _console.method[sizeof(_console.method) - 1] = 0;
     return true;
+}
+
+void RoborockChannel::status(RoborockChannelStatus &status) const
+{
+    status.configured = _client.configured();
+    status.reachable = _reachable;
+    status.ip = _ip;
+    status.deviceId = _client.deviceId();
+    status.state = _state;
+    status.stateText = stateText(_state);
+    status.battery = _battery;
+    status.fanPower = _fanPower;
+    status.fanLevel = fanSpeedLevel(_fanPower);
+    status.errorCode = _errorCode;
+    status.errorText = errorText(_errorCode);
+    for (uint8_t i = 0; i < 4; i++) status.consumables[i] = _consumables[i];
+    status.lastResult = MiioClient::resultText(_lastResult);
+}
+
+bool RoborockChannel::webCommand(uint8_t code)
+{
+    if (!_client.configured() || !_reachable || _queueCount >= QUEUE_SIZE) return false;
+    switch (code)
+    {
+        case WebStart:
+            enqueue("app_start");
+            return true;
+        case WebPause:
+            enqueue("app_pause");
+            return true;
+        case WebDock:
+            enqueue("app_charge");
+            return true;
+        case WebLocate:
+            enqueue("find_me", "[\"\"]");
+            return true;
+    }
+    return false;
 }
 
 void RoborockChannel::printStatus()

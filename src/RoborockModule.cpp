@@ -45,6 +45,20 @@ OpenKNX::Channel *RoborockModule::createChannel(uint8_t _channelIndex)
     return new RoborockChannel(_channelIndex, *this);
 }
 
+#if defined(OPENKNX_WEBSERVER)
+void RoborockModule::setup()
+{
+    ROBChannelOwnerModule::setup();
+    _webPage.setup();
+}
+
+void RoborockModule::loop()
+{
+    ROBChannelOwnerModule::loop();
+    _webPage.loop();
+}
+#endif
+
 void RoborockModule::setDiag(const char *text)
 {
     sendText(KoROB_ROBDiag, text, _lastDiag);

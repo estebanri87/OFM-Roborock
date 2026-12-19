@@ -8,6 +8,24 @@
 
 class RoborockModule;
 
+// Momentaufnahme eines Kanals für die Webseite. Werte < 0 sind noch nicht gelesen.
+struct RoborockChannelStatus
+{
+    bool configured;       // IP und Token gültig
+    bool reachable;
+    const char *ip;        // Text aus dem ETS-Parameter
+    uint32_t deviceId;     // 0 = noch kein Handshake
+    int state;
+    const char *stateText;
+    int battery;           // %
+    int fanPower;          // Rohwert des Roboters
+    int fanLevel;          // 0=Leise 1=Standard 2=Stark 3=Max, -1 = nicht zuordenbar
+    int errorCode;
+    const char *errorText;
+    int consumables[4];    // Restlaufzeit in %: Hauptbürste, Seitenbürste, Filter, Sensoren
+    const char *lastResult;
+};
+
 // One channel = one robot, reached locally over miIO (IP + token).
 class RoborockChannel : public OpenKNX::Channel
 {
@@ -30,6 +48,18 @@ class RoborockChannel : public OpenKNX::Channel
     // Console: send any miIO command, the answer goes to the log.
     bool consoleCall(const char *method, const char *params);
 
+    // Testknöpfe der Webseite, lösen dasselbe aus wie die gleichnamigen Kommunikationsobjekte.
+    enum WebCommand : uint8_t
+    {
+        WebStart = 1,
+        WebPause = 2,
+        WebDock = 3,
+        WebLocate = 4,
+    };
+    void status(RoborockChannelStatus &status) const;
+    // false: Roboter nicht erreichbar, Befehl unbekannt oder Befehlspuffer voll.
+    bool webCommand(uint8_t code);
+
   private:
     enum Pending : uint8_t
     {
@@ -50,6 +80,7 @@ class RoborockChannel : public OpenKNX::Channel
     RoborockModule &_module;
     MiioClient _client;
     Pending _pending = PENDING_NONE;
+    char _ip[16] = {0}; // für die Webseite
 
     uint16_t _pollSeconds = 0;
     uint8_t _consumableMinutes = 0;
